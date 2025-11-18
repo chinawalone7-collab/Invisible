@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chinawalone Superhero Quiz</title>
+<style>
+body {margin:0;font-family:sans-serif;text-align:center;background:#Black;color:#Orange;}
+button {padding:15px 20px;margin:5px;font-size:18px;border:none;border-radius:5px;cursor:pointer;transition:0.2s;}
+button:hover {opacity:0.8;}
+#landing {
+  background:url('https://i.imgur.com/3qvW5hZ.jpg') no-repeat center/cover;
+  background-size:cover;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+.page {display:none;padding:20px;}
+#questionBox {font-size:22px;margin:20px;}
+.answers {display:flex;flex-direction:column;align-items:center;}
+.answer-btn {
+  background:#Black;
+  color:#Orange;
+  width:300px;
+  text-align:left;
+  padding-left:20px;
+  font-size:18px;
+  margin:5px;
+}
+.correct {background:#Yellow !important;color:Orange;}
+.wrong {background:#Blue !important;color:white;}
+#progressBar {width:80%;background:#Red;height:20px;margin:20px auto;border-radius:10px;overflow:hidden;}
+#progress {height:100%;width:0%;background:#White;transition:width 0.3s;}
+</style>
+</head>
+<body>
+
+<div id="landing">
+  <h1 style="font-size:36px;color:#F44336;">Chinawalone Superhero Quiz</h1>
+  <button style="font-size:24px;" onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div id="quizPage" class="page">
+  <div id="progressBar"><div id="progress"></div></div>
+  <div id="questionBox">Question text</div>
+  <div class="answers">
+    <button class="answer-btn" id="btn0" onclick="selectAnswer(0)">A. Answer 1</button>
+    <button class="answer-btn" id="btn1" onclick="selectAnswer(1)">B. Answer 2</button>
+    <button class="answer-btn" id="btn2" onclick="selectAnswer(2)">C. Answer 3</button>
+    <button class="answer-btn" id="btn3" onclick="selectAnswer(3)">D. Answer 4</button>
+  </div>
+  <div style="margin-top:20px;">
+    <button class="answer-btn" style="background:#2196F3;color:#fff;" onclick="nextQuestion()">Next</button>
+  </div>
+</div>
+
+<div id="scorePage" class="page">
+  <h2>Congratulations! 🎉</h2>
+  <p id="scoreText"></p>
+  <button class="answer-btn" style="background:#F44336;color:#fff;" onclick="restartQuiz()">Restart Quiz</button>
+</div>
+
+<audio id="wrongSound" src="https://www.soundjay.com/button/beep-10.mp3"></audio>
+<audio id="correctSound" src="https://www.soundjay.com/button/beep-05.mp3"></audio>
+
+<script>
+// Full Quiz Data with shuffled correct answers
+let quiz = [
+  {q:"Who is Batman?", a:["Peter Parker","Bruce Wayne","Clark Kent","Tony Stark"], correct:1},
+  {q:"Which city does Batman protect?", a:["Metropolis","Gotham","Central City","New York"], correct:1},
+  {q:"Which of these is an Avenger?", a:["Iron Man","Green Lantern","Spider-Man 2099","Daredevil"], correct:0},
+  {q:"What is Thor's weapon?", a:["Web-Shooter","Batarang","Mjolnir","Captain's Shield"], correct:2},
+  {q:"Who is Black Widow?", a:["Gamora","Carol Danvers","Wanda Maximoff","Natasha Romanoff"], correct:3},
+  {q:"What is Superman's weakness?", a:["People","Eating","Water","kryptonite"], correct:3},
+  {q:"Who is the superhero who came from 1960s?", a:["Spiderman","Thor","Captain America","Ironman"], correct:2},
+  {q:"Who is the Sorcerer Supreme in Marvel?", a:["Doctor Strange","Wong","Loki","Hawkeye"], correct:0},
+  {q:"Which superhero is known as the Man of Steel?", a:["Superman","Batman","Spider-Man","Iron Man"], correct:0},
+  {q:"Which hero wields a shield with a star?", a:["Iron Man","Captain America","Hawkeye","Black Panther"], correct:1},
+  
+  // SUPER HARD QUESTIONS
+  {q:"What is the true name of the villain 'Red Skull'?", a:["Peter Parker","Norman Osborn","Victor Von Doom","Johann Schmidt"], correct:3},
+  {q:"Which Infinity Stone was inside Vision's forehead?", a:["Time Stone","Mind Stone","Soul Stone","Power Stone"], correct:1},
+  {q:"In Marvel comics, who killed Gwen Stacy?", a:["Venom","Doctor Octopus","Rhino","Green Goblin"], correct:3},
+  {q:"What is the real name of Star-Lord?", a:["Peter Parker","Scott Lang","Tony Stark","Peter Quill"], correct:3},
+  {q:"Which metal is Captain America's shield made of?", a:["Adamantium","Kryptonite","Vibranium","Titanium"], correct:2}
+];
+
+let current = 0;
+let score = 0;
+
+function startQuiz(){
+  document.getElementById('landing').style.display='none';
+  document.getElementById('quizPage').style.display='block';
+  loadQuestion();
+  updateProgress();
+}
+
+function loadQuestion(){
+  let q = quiz[current];
+  document.getElementById('questionBox').innerText = q.q;
+  const labels = ["A","B","C","D"];
+  for(let i=0;i<4;i++){
+    let btn = document.getElementById('btn'+i);
+    btn.innerText = labels[i]+". "+q.a[i];
+    btn.className='answer-btn';
+    btn.disabled=false;
+  }
+}
+
+function selectAnswer(index){
+  let q = quiz[current];
+  for(let i=0;i<4;i++){document.getElementById('btn'+i).disabled=true;}
+  let btn = document.getElementById('btn'+index);
+  if(index===q.correct){
+    btn.classList.add('correct');
+    btn.innerText += " ✅";
+    score++;
+    document.getElementById('correctSound').play();
+  } else {
+    btn.classList.add('wrong');
+    btn.innerText += " ❌";
+    document.getElementById('wrongSound').play();
+    if(navigator.vibrate){navigator.vibrate(300);}
+  }
+}
+
+function nextQuestion(){
+  if(current<quiz.length-1){
+    current++;
+    loadQuestion();
+    updateProgress();
+  } else {
+    showScore();
+  }
+}
+
+function updateProgress(){
+  let percent = ((current+1)/quiz.length)*100;
+  document.getElementById('progress').style.width = percent+"%";
+}
+
+function showScore(){
+  document.getElementById('quizPage').style.display='none';
+  document.getElementById('scorePage').style.display='block';
+  document.getElementById('scoreText').innerText = "You scored " + score + " out of " + quiz.length;
+}
+
+function restartQuiz(){
+  current=0; score=0;
+  document.getElementById('scorePage').style.display='none';
+  startQuiz();
+}
+</script>
+
+</body>
+</html>
